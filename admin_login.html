@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login | SendTheSong</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        /* Animasi Background Bergerak agar serasi dengan halaman utama */
+        body {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Efek Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .input-glass {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .input-glass:focus {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);
+        }
+
+        .input-glass::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="glass w-full max-w-md p-10 rounded-[2.5rem] shadow-2xl animate__animated animate__fadeInDown">
+        
+        <div class="text-center mb-10">
+            <div class="inline-block p-4 bg-white/20 rounded-full mb-4 shadow-inner animate__animated animate__pulse animate__infinite">
+                <span class="text-4xl">🔐</span>
+            </div>
+            <h1 class="text-3xl font-extrabold text-white tracking-tight">Admin Login</h1>
+            <p class="text-white/70 text-sm mt-2">Khusus pengelola SendTheSong</p>
+        </div>
+
+        <div class="space-y-5">
+            <div class="relative">
+                <input id="email" type="email" placeholder="Admin Email"
+                    class="input-glass w-full p-4 rounded-2xl outline-none">
+            </div>
+
+            <div class="relative">
+                <input id="password" type="password" placeholder="Password"
+                    class="input-glass w-full p-4 rounded-2xl outline-none">
+            </div>
+
+            <button id="loginBtn" onclick="login()"
+                class="w-full bg-white text-purple-600 font-bold py-4 rounded-2xl shadow-lg hover:bg-purple-50 transform active:scale-95 transition-all text-lg mt-4">
+                Masuk Sekarang
+            </button>
+        </div>
+
+        <div class="mt-8 text-center">
+            <a href="index.html" class="text-white/50 text-xs hover:text-white transition-colors">
+                ← Kembali ke Halaman Utama
+            </a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDjfDFhy2sz2z-hBkrDq8-60E_Uum-Y51s",
+            authDomain: "menfess-song.firebaseapp.com",
+            projectId: "menfess-song",
+            storageBucket: "menfess-song.firebasestorage.app",
+            messagingSenderId: "1022645121022",
+            appId: "1:1022645121022:web:32d217b52facf523011aaf",
+            measurementId: "G-CQ5WK95N7Y"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+
+        window.login = function() {
+            const btn = document.getElementById("loginBtn");
+            let email = document.getElementById("email").value;
+            let password = document.getElementById("password").value;
+
+            if(!email || !password) {
+                alert("Email dan password harus diisi!");
+                return;
+            }
+
+            btn.innerText = "Membuka Kunci...";
+            btn.disabled = true;
+
+            signInWithEmailAndPassword(auth, email, password)
+                .then(() => {
+                    window.location.href = "admin.html";
+                })
+                .catch((error) => {
+                    console.error(error);
+                    alert("Login gagal! Periksa email & password.");
+                    btn.innerText = "Masuk Sekarang";
+                    btn.disabled = false;
+                });
+        }
+    </script>
+
+</body>
+</html>

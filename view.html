@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>You've Received a Song! 🎵</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        .vinyl-record {
+            animation: spin 6s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .loader {
+            border-top-color: #ffffff;
+            animation: spinner 1.5s linear infinite;
+        }
+        @keyframes spinner {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex items-center justify-center p-6 text-white">
+
+    <div id="loading" class="flex flex-col items-center gap-4">
+        <div class="loader w-12 h-12 border-4 border-white/20 rounded-full"></div>
+        <p class="animate-pulse font-medium tracking-widest text-sm uppercase">Membuka Pesan...</p>
+    </div>
+
+    <div id="content" class="hidden w-full max-w-lg animate__animated animate__fadeIn">
+        
+        <div class="glass rounded-[3rem] p-8 md:p-12 text-center relative overflow-hidden">
+            
+            <div class="absolute top-0 left-0 w-20 h-20 bg-white/10 rounded-full -translate-x-10 -translate-y-10"></div>
+            <div class="absolute bottom-0 right-0 w-32 h-32 bg-purple-500/20 rounded-full translate-x-10 translate-y-10 blur-2xl"></div>
+
+            <button onclick="goBack()" 
+                class="absolute top-6 left-8 text-white/60 hover:text-white transition-colors text-sm flex items-center gap-2">
+                ← Back
+            </button>
+
+            <div class="mt-8">
+                <p class="text-xs uppercase tracking-[0.3em] text-white/60 mb-2">Special Message For</p>
+                <h2 class="text-4xl font-black tracking-tight mb-8" id="toName"></h2>
+                
+                <p class="text-sm text-white/70 mb-10 italic">"Seseorang mengirimkan lagu ini untukmu..."</p>
+
+                <div id="songCard" class="mb-12"></div>
+
+                <div class="relative py-6 px-4 border-t border-white/10">
+                    <p class="text-[10px] uppercase tracking-widest text-white/40 mb-4">Catatan Tambahan:</p>
+                    <p id="messageText" class="text-2xl font-serif italic leading-relaxed text-white drop-shadow-sm"></p>
+                </div>
+            </div>
+
+            <div class="mt-12 opacity-30 text-[10px] tracking-[0.5em] uppercase">
+                SendTheSong • 2026
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDjfDFhy2sz2z-hBkrDq8-60E_Uum-Y51s",
+            authDomain: "menfess-song.firebaseapp.com",
+            projectId: "menfess-song",
+            storageBucket: "menfess-song.firebasestorage.app",
+            messagingSenderId: "1022645121022",
+            appId: "1:1022645121022:web:32d217b52facf523011aaf"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get("id");
+
+        if(!id){
+            alert("Pesan tidak ditemukan 🧐");
+            window.location.href="index.html";
+        }
+
+        async function loadData(){
+            try {
+                const docRef = doc(db, "messages", id);
+                const snap = await getDoc(docRef);
+
+                if(!snap.exists()){
+                    alert("Data sudah dihapus atau tidak ada.");
+                    window.location.href="index.html";
+                    return;
+                }
+
+                const d = snap.data();
+
+                // Pilihan Gradient Modern
+                const colors = [
+                    "linear-gradient(135deg, #FF9a9e 0%, #fad0c4 100%)",
+                    "linear-gradient(135deg, #a18cd1 0%, #fbc2eb 100%)",
+                    "linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%)",
+                    "linear-gradient(135deg, #fccb90 0%, #d57eeb 100%)",
+                    "linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%)"
+                ];
+
+                const colorIndex = id.charCodeAt(0) % colors.length;
+                const selectedColor = colors[colorIndex];
+
+                // UI Update
+                document.getElementById("loading").classList.add("hidden");
+                document.getElementById("content").classList.remove("hidden");
+
+                document.getElementById("toName").innerText = d.nama;
+                document.getElementById("messageText").innerText = `"${d.pesan}"`;
+
+                document.getElementById("songCard").innerHTML = `
+                    <div class="relative group mx-auto w-64 h-64 mb-6">
+                        <div class="absolute inset-0 rounded-full blur-2xl opacity-40 animate-pulse" 
+                             style="background: ${selectedColor}"></div>
+                        
+                        <div class="relative z-10 w-full h-full p-2 bg-black rounded-full shadow-2xl overflow-hidden vinyl-record border-4 border-white/20">
+                            <img src="${d.img}" class="w-full h-full object-cover rounded-full opacity-90">
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="w-10 h-10 bg-[#111] rounded-full border-4 border-white/10 shadow-inner flex items-center justify-center">
+                                     <div class="w-2 h-2 bg-white/20 rounded-full"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2 mb-8 animate__animated animate__fadeInUp">
+                        <h3 class="text-2xl font-bold tracking-tight">${d.lagu}</h3>
+                        <p class="text-white/60 font-medium">${d.artist}</p>
+                    </div>
+
+                    <div class="glass bg-white/10 p-4 rounded-3xl shadow-inner animate__animated animate__fadeInUp">
+                        <audio controls class="w-full h-10 opacity-90" src="${d.preview}"></audio>
+                    </div>
+                `;
+
+            } catch (error) {
+                console.error(error);
+                alert("Gagal memuat pesan.");
+            }
+        }
+
+        loadData();
+
+        window.goBack = function(){
+            window.history.back();
+        }
+
+    </script>
+</body>
+</html>

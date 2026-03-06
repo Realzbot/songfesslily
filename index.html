@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SendTheSong | Share Your Vibe</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+            background-size: 400% 400%;
+            animation: gradient 15s ease infinite;
+        }
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        .input-glass {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+        .input-glass::placeholder { color: rgba(255, 255, 255, 0.7); }
+        
+        .checkmark-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            margin: 0 auto 20px;
+            background: #4ade80;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+            box-shadow: 0 10px 20px rgba(74, 222, 128, 0.4);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <nav class="fixed top-0 w-full flex justify-end p-6 z-40">
+        <a href="admin_login.html" 
+           class="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white px-5 py-2 rounded-2xl text-sm font-semibold transition-all flex items-center gap-2">
+           <span>Admin Access</span> 🔐
+        </a>
+    </nav>
+
+    <div id="mainCard" class="glass w-full max-w-lg p-8 rounded-[2.5rem] shadow-2xl animate__animated animate__fadeInUp mt-12">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-white tracking-tight drop-shadow-md">
+                SendTheSong 🎵
+            </h1>
+            <p class="text-white/80 text-sm mt-2">Kirim pesan anonim lewat lagu favoritmu</p>
+        </div>
+
+        <div class="space-y-4">
+            <input id="nama" type="text" placeholder="Siapa namamu? (opsional)" 
+                class="input-glass w-full p-4 rounded-2xl outline-none focus:ring-2 focus:ring-white/50 transition-all">
+
+            <textarea id="pesan" rows="3" placeholder="Tulis pesan rahasiamu di sini..." 
+                class="input-glass w-full p-4 rounded-2xl outline-none focus:ring-2 focus:ring-white/50 transition-all resize-none"></textarea>
+
+            <div class="relative">
+                <input id="search" type="text" oninput="searchSong()" placeholder="🔍 Cari judul lagu..." 
+                    class="input-glass w-full p-4 rounded-2xl outline-none focus:ring-2 focus:ring-white/50 transition-all">
+                <div id="dropdown" class="absolute w-full mt-2 rounded-2xl shadow-2xl bg-white/95 backdrop-blur-lg max-h-60 overflow-y-auto hidden z-50"></div>
+            </div>
+
+            <div id="selectedSong" class="animate__animated animate__zoomIn"></div>
+
+            <button type="button" onclick="submitForm()" id="btnKirim"
+                class="w-full bg-white text-purple-600 hover:bg-purple-50 py-4 rounded-2xl font-bold text-lg shadow-lg transform active:scale-95 transition-all mt-4">
+                Kirim Pesan 💌
+            </button>
+        </div>
+    </div>
+
+    <div id="successModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[100] flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-[3rem] p-10 max-w-sm w-full text-center shadow-2xl animate__animated animate__bounceIn">
+            <div class="checkmark-circle animate__animated animate__heartBeat animate__infinite">
+                ✅
+            </div>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Berhasil Terkirim!</h2>
+            <p class="text-gray-500 mb-8 leading-relaxed">
+                Pesanmu sudah tersimpan dengan aman. Terima kasih banyak ya sudah mengisi ini! ✨
+            </p>
+            <button onclick="closeModal()" 
+                class="w-full bg-gradient-to-r from-green-400 to-blue-500 text-white font-bold py-4 rounded-2xl shadow-lg hover:brightness-110 transition-all">
+                Sama-sama! 👋
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getFirestore, addDoc, collection } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+        // GANTI DENGAN CONFIG KAMU
+        const firebaseConfig = {
+            apiKey: "AIzaSyDjfDFhy2sz2z-hBkrDq8-60E_Uum-Y51s",
+            authDomain: "menfess-song.firebaseapp.com",
+            projectId: "menfess-song",
+            storageBucket: "menfess-song.firebasestorage.app",
+            messagingSenderId: "1022645121022",
+            appId: "1:1022645121022:web:32d217b52facf523011aaf",
+            measurementId: "G-CQ5WK95N7Y"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let selectedSongData = null;
+
+        window.searchSong = async function() {
+            let q = document.getElementById("search").value;
+            let dropdown = document.getElementById("dropdown");
+            if(q.length < 2) { dropdown.classList.add("hidden"); return; }
+            try {
+                const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&limit=6`);
+                const data = await res.json();
+                let html = "";
+                data.results.forEach(song => {
+                    html += `
+                        <div onclick="selectSong('${song.trackName.replace(/'/g, "\\'")}', '${song.artistName.replace(/'/g, "\\'")}', '${song.artworkUrl100}', '${song.previewUrl}')" 
+                             class="flex items-center p-3 hover:bg-purple-100 cursor-pointer border-b border-gray-100">
+                            <img src="${song.artworkUrl60}" class="w-10 h-10 rounded-lg mr-3 shadow">
+                            <div class="overflow-hidden text-left">
+                                <div class="font-bold text-gray-800 truncate text-sm">${song.trackName}</div>
+                                <div class="text-xs text-gray-500 truncate">${song.artistName}</div>
+                            </div>
+                        </div>`;
+                });
+                dropdown.innerHTML = html; dropdown.classList.remove("hidden");
+            } catch (e) { console.error(e); }
+        }
+
+        window.selectSong = function(nama, artist, img, preview) {
+            selectedSongData = { nama, artist, img, preview };
+            document.getElementById("search").value = `${nama} - ${artist}`;
+            document.getElementById("dropdown").classList.add("hidden");
+            document.getElementById("selectedSong").innerHTML = `
+                <div class="bg-white/20 p-4 rounded-3xl flex items-center gap-4 border border-white/30 shadow-inner">
+                    <img src="${img}" class="w-14 h-14 rounded-xl shadow-lg">
+                    <div class="flex-1 min-w-0 text-left">
+                        <div class="font-bold text-white truncate text-sm">${nama}</div>
+                        <div class="text-white/70 text-xs truncate mb-1">${artist}</div>
+                        <audio controls class="w-full h-6 opacity-80" src="${preview}"></audio>
+                    </div>
+                </div>`;
+        }
+
+        window.submitForm = async function() {
+            const btn = document.getElementById("btnKirim");
+            try {
+                let nama = document.getElementById("nama").value || "Someone";
+                let pesan = document.getElementById("pesan").value;
+                if(!selectedSongData || !pesan) { alert("Pilih lagu & tulis pesan dulu ya! 😊"); return; }
+
+                btn.innerText = "Mengirim..."; btn.disabled = true;
+
+                await addDoc(collection(db, "messages"), {
+                    nama, pesan,
+                    lagu: selectedSongData.nama,
+                    artist: selectedSongData.artist,
+                    img: selectedSongData.img,
+                    preview: selectedSongData.preview,
+                    createdAt: new Date()
+                });
+
+                document.getElementById("successModal").classList.remove("hidden");
+                document.body.style.overflow = "hidden"; 
+
+            } catch(error) {
+                console.error(error);
+                alert("Gagal kirim, coba lagi!");
+                btn.innerText = "Kirim Pesan 💌"; btn.disabled = false;
+            }
+        }
+
+        window.closeModal = function() {
+            location.reload();
+        }
+    </script>
+</body>
+</html>
